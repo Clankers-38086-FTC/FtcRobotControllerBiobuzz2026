@@ -24,8 +24,8 @@ public class New_auto extends LinearOpMode {
     // For example, use a value of 2.0 for a 12-tooth spur gear driving a 24-tooth spur gear.
     // This is gearing DOWN for less speed and more torque.
     // For gearing UP, use a gear ratio less than 1.0. Note this will affect the direction of wheel rotation.
-    static final double     COUNTS_PER_MOTOR_REV    = 720 ;    // eg: TETRIX Motor Encoder
-    static final double     DRIVE_GEAR_REDUCTION    = 1.0 ;     // No External Gearing.
+    static final double     COUNTS_PER_MOTOR_REV    = 150 ;    // eg: TETRIX Motor Encoder
+    static final double     DRIVE_GEAR_REDUCTION    = 0.5 ;
     static final double     WHEEL_DIAMETER_INCHES   = 4.0 ;     // For figuring circumference
     static final double     COUNTS_PER_INCH         = (COUNTS_PER_MOTOR_REV * DRIVE_GEAR_REDUCTION) /
             (WHEEL_DIAMETER_INCHES * 3.1415);
@@ -62,7 +62,7 @@ public class New_auto extends LinearOpMode {
 
         // Step through each leg of the path,
         // Note: Reverse movement is obtained by setting a negative distance (not speed)
-        encoderDrive(DRIVE_SPEED,  48,  48, 5.0);  // S1: Forward 47 Inches with 5 Sec timeout
+        encoderTurn(90);  // S1: Forward 47 Inches with 5 Sec timeout
 
         telemetry.addData("Path", "Complete");
         telemetry.update();
@@ -80,6 +80,10 @@ public class New_auto extends LinearOpMode {
     public void encoderDrive(double speed,
                              double leftInches, double rightInches,
                              double timeoutS) {
+
+        leftDrive.setDirection(DcMotor.Direction.FORWARD);
+        rightDrive.setDirection(DcMotor.Direction.FORWARD);
+
         int newLeftTarget;
         int newRightTarget;
 
@@ -88,7 +92,7 @@ public class New_auto extends LinearOpMode {
 
             // Determine new target position, and pass to motor controller
             newLeftTarget = leftDrive.getCurrentPosition() + (int)(leftInches * COUNTS_PER_INCH);
-            newRightTarget = rightDrive.getCurrentPosition() + (int)(rightInches * COUNTS_PER_INCH);
+            newRightTarget = (rightDrive.getCurrentPosition() + (int)(rightInches * COUNTS_PER_INCH))/2;
             leftDrive.setTargetPosition(newLeftTarget);
             rightDrive.setTargetPosition(newRightTarget);
 
@@ -98,8 +102,8 @@ public class New_auto extends LinearOpMode {
 
             // reset the timeout time and start motion.
             runtime.reset();
-            leftDrive.setPower(Math.abs(speed)+8);
-            rightDrive.setPower(Math.abs(speed));
+            leftDrive.setPower(Math.abs(speed)*3.5);
+            rightDrive.setPower(Math.abs(speed)*0.6);
 
             // keep looping while we are still active, and there is time left, and both motors are running.
             // Note: We use (isBusy() && isBusy()) in the loop test, which means that when EITHER motor hits
@@ -119,8 +123,13 @@ public class New_auto extends LinearOpMode {
             }
 
             // Stop all motion;
-            leftDrive.setPower(0);
             rightDrive.setPower(0);
+            leftDrive.setPower(0);
+
+            rightDrive.setPower(0);
+            leftDrive.setPower(0);
+
+
 
             // Turn off RUN_TO_POSITION
             leftDrive.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
@@ -130,5 +139,25 @@ public class New_auto extends LinearOpMode {
         }
     }
 
-    public void encoderTurn(int degrees){}
+    public void encoderTurn(int angle){
+        if (opModeIsActive()){
+
+            leftDrive.setTargetPosition((int) (angle * COUNTS_PER_MOTOR_REV));
+
+            leftDrive.setDirection(DcMotor.Direction.FORWARD);
+            rightDrive.setDirection(DcMotor.Direction.REVERSE);
+            rightDrive.setTargetPosition((int) (angle * COUNTS_PER_MOTOR_REV));
+            leftDrive.setMode(DcMotor.RunMode.RUN_TO_POSITION);
+            rightDrive.setMode(DcMotor.RunMode.RUN_TO_POSITION);
+
+            leftDrive.setPower(1);
+            rightDrive.setPower(1);
+
+            while (opModeIsActive() && (leftDrive.isBusy() && rightDrive.isBusy())){}
+
+            leftDrive.setPower(0);
+            rightDrive.setPower(0);
+        }
+    }
+
 }
